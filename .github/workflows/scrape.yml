@@ -7,8 +7,11 @@ on:
     - cron: '0 13 * * *' # UTC(13:00) -> Italia: ora standard (CET = UTC+1): 13:00 UTC è 14:00 CET; ora legale (CEST, UTC+2): 13:00 UTC è 15:00 CEST
     - cron: '0 15 * * *' # UTC(15:00) -> Italia: ora standard (CET = UTC+1): 15:00 UTC è 16:00 CET; ora legale (CEST, UTC+2): 15:00 UTC è 17:00 CEST
     - cron: '0 17 * * *' # UTC(17:00) -> Italia: ora standard (CET = UTC+1): 17:00 UTC è 18:00 CET; ora legale (CEST, UTC+2): 17:00 UTC è 19:00 CEST
-    
+
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   scrape:
@@ -16,21 +19,23 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v5
         with:
-          python-version: 3.8
+          python-version: '3.12'
+          cache: 'pip'
 
       - name: Install dependencies
         run: |
-          pip3 install -r requirements.txt
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
       - name: Run scraping script
         run: |
-          python3 alboPretorioFeed_v2.py
-          
+          python alboPretorioFeed_v2.py
+
       - name: Check for changes
         id: check_diff
         run: |
@@ -39,15 +44,12 @@ jobs:
           else
             echo "changed=true" >> $GITHUB_OUTPUT
           fi
-          
+
       - name: Commit and push changes
         if: steps.check_diff.outputs.changed == 'true'
         run: |
-          git config --global user.email "ci-bot@example.com"
-          git config --global user.name "CI Bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
           git add feed.xml
           git commit -m "Aggiornamento feed.xml"
           git push
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
