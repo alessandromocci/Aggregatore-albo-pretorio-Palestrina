@@ -36,10 +36,18 @@ jobs:
         run: |
           python alboPretorioFeed_v2.py
 
+      - name: Notify Telegram
+        continue-on-error: true   # se Telegram ha problemi, il feed viene comunque aggiornato
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python notifica_telegram.py
+
       - name: Check for changes
         id: check_diff
         run: |
-          if [ -n "$(git status --porcelain feed.xml atti.json)" ]; then
+          if [ -n "$(git status --porcelain feed.xml atti.json telegram_inviati.json)" ]; then
             echo "changed=true" >> $GITHUB_OUTPUT
           else
             echo "changed=false" >> $GITHUB_OUTPUT
@@ -51,5 +59,6 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
           git add feed.xml atti.json
+          if [ -f telegram_inviati.json ]; then git add telegram_inviati.json; fi
           git commit -m "Aggiornamento atti"
           git push
