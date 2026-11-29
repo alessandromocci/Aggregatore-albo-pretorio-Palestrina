@@ -1,5 +1,5 @@
 // Service worker: l'app si apre anche offline e i dati sono sempre i più freschi disponibili.
-const CACHE = "albo-v1";
+const CACHE = "albo-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
