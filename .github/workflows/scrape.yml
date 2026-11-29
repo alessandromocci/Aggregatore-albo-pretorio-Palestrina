@@ -39,10 +39,10 @@ jobs:
       - name: Check for changes
         id: check_diff
         run: |
-          if git diff --exit-code --quiet feed.xml; then
-            echo "changed=false" >> $GITHUB_OUTPUT
-          else
+          if [ -n "$(git status --porcelain feed.xml atti.json)" ]; then
             echo "changed=true" >> $GITHUB_OUTPUT
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
           fi
 
       - name: Commit and push changes
@@ -50,6 +50,6 @@ jobs:
         run: |
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git config user.name "github-actions[bot]"
-          git add feed.xml
-          git commit -m "Aggiornamento feed.xml"
+          git add feed.xml atti.json
+          git commit -m "Aggiornamento atti"
           git push
