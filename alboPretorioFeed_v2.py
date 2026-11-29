@@ -1,100 +1,184 @@
-import requests
-from urllib.parse import urlparse, urlunparse
-from bs4 import BeautifulSoup
+"""
+Scraper dell'Albo Pretorio del Comune di Palestrina.
+
+Produce due file:
+  - feed.xml  -> feed RSS (per i lettori RSS, formato invariato)
+  - atti.json -> dati per l'app web (GitHub Pages)
+
+Se non viene estratto alcun atto lo script termina con errore,
+così GitHub Actions segnala il problema (es. il sito del Comune è cambiato).
+"""
+
+import json
+import re
+import sys
+import time
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timezone
+from urllib.parse import urlparse, urlunparse
 
-# Funzione per convertire le date in formato RFC-822
-def convert_to_rfc822(date_str):
-    try:
-        # Prova a interpretare la data come "giorno/mese/anno"
-        date_obj = datetime.strptime(date_str.strip(), '%d/%m/%Y')
-        return date_obj.strftime('%a, %d %b %Y %H:%M:%S %z')
-    except ValueError:
-        # Se fallisce, ritorna la stringa originale
-        return date_str
+import requests
+from bs4 import BeautifulSoup
 
-# Funzione per estrarre dati da una singola pagina e aggiungerli all'RSS feed
-def extract_data_from_page(soup, channel):
-    rows = soup.find_all("tr", class_="master-detail-list-line")
-    for row in rows:
-        numero_registrazione = row.find("td", class_="annonumeroregistrazione number").text.strip()
-        categoria = row.find("td", class_="categoria text").text.strip()
-        oggetto = row.find("td", class_="oggetto text").text.strip()
-        periodo_pubblicazione = row.find("td", class_="periodo-pubblicazione date").text.strip()
-        periodo_pubblicazione = convert_to_rfc822(periodo_pubblicazione.split()[0])
+BASE_URL = (
+    "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap"
+    "?p_auth=6pinQXV5&p_p_id=jcitygovalbopubblicazioni_WAR_jcitygovalbiportlet"
+    "&p_p_lifecycle=1&p_p_state=normal&p_p_mode=view&p_p_col_id=column-1&p_p_col_count=1"
+    "&_jcitygovalbopubblicazioni_WAR_jcitygovalbiportlet_action=eseguiPaginazione"
+)
+SITO_FEED_URL = "https://alessandromocci.github.io/Aggregatore-albo-pretorio-Palestrina/feed.xml"
 
-        # Estrazione del primo link
-        anchor_link = row.find("a", class_="master-detail-list-link-a")['href']
-        # Parsing della URL
-        parsed_url = urlparse(anchor_link)
-        # Ricostruzione della URL senza la query string
-        link = urlunparse((parsed_url.scheme, parsed_url.netloc, parsed_url.path, parsed_url.params, '', ''))
+HEADERS = {
+    "User-Agent": (
+        "AggregatoreAlboPretorioPalestrina/2.0 "
+        "(+https://github.com/alessandromocci/Aggregatore-albo-pretorio-Palestrina)"
+    )
+}
+TIMEOUT = 30          # secondi per singola richiesta
+TENTATIVI = 3         # tentativi per pagina in caso di errore di rete
+PAUSA_TRA_PAGINE = 1  # secondi, per non sovraccaricare il server del Comune
 
-        item = ET.SubElement(channel, "item")
-        ET.SubElement(item, "title").text = numero_registrazione
-        ET.SubElement(item, "category").text = categoria
-        ET.SubElement(item, "description").text = oggetto
-        ET.SubElement(item, "pubDate").text = periodo_pubblicazione+"+0000"
-        ET.SubElement(item, "link").text = link
-        #guid puo avere come valore anche unidentificatore univoco anzichè un link e ciò serve per fare in modo che il lettore
-        #feed non riconosca ogni volta le vecchie voci come nuove
-        #ET.SubElement(item, "guid", isPermaLink="true").text = link
-        ET.SubElement(item, "guid", isPermaLink="false").text = numero_registrazione
-        ET.SubElement(item, "atom:link", href=link, rel="via", type="text/html", title="Fonte Originale")
+DATA_RE = re.compile(r"\d{2}/\d{2}/\d{4}")
 
-# Funzione per ottenere il contenuto HTML di una pagina specifica
+session = requests.Session()
+session.headers.update(HEADERS)
+
+
 def get_page_content(url, data=None):
-    response = requests.post(url, data=data)
-    response.raise_for_status()  # Controlla se la richiesta è andata a buon fine
-    return BeautifulSoup(response.content, "html.parser")
+    """Scarica una pagina (POST) con timeout e qualche tentativo."""
+    ultimo_errore = None
+    for tentativo in range(1, TENTATIVI + 1):
+        try:
+            response = session.post(url, data=data, timeout=TIMEOUT)
+            response.raise_for_status()
+            return BeautifulSoup(response.content, "html.parser")
+        except requests.RequestException as e:
+            ultimo_errore = e
+            print(f"  Tentativo {tentativo}/{TENTATIVI} fallito: {e}")
+            time.sleep(5 * tentativo)
+    raise RuntimeError(f"Impossibile scaricare la pagina: {ultimo_errore}")
 
-# URL base del sito web originale
-base_url = "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap?p_auth=6pinQXV5&p_p_id=jcitygovalbopubblicazioni_WAR_jcitygovalbiportlet&p_p_lifecycle=1&p_p_state=normal&p_p_mode=view&p_p_col_id=column-1&p_p_col_count=1&_jcitygovalbopubblicazioni_WAR_jcitygovalbiportlet_action=eseguiPaginazione"
-sitoFeed_url = "https://alessandromocci.github.io/Aggregatore-albo-pretorio-Palestrina/feed.xml"
-# Ottieni il numero totale di pagine
-initial_soup = get_page_content(base_url)
-div_pagination = initial_soup.find("div", class_="pagination pagination-centered")
-if div_pagination:
-    ul_pagination = div_pagination.find("ul", id="master-detail-pagination-ul")
-    if ul_pagination:
-        li_active = ul_pagination.find("li", class_="active")
-        if li_active:
-            pagination_text = li_active.find("span").text.strip()
-            total_pages = int(pagination_text.split("di")[1].split("(")[0].strip())
-            print(f"Totale pagine da scansionare: {total_pages}")
 
-            # Creazione del file RSS feed
-            rss = ET.Element("rss", version="2.0", attrib={"xmlns:atom": "http://www.w3.org/2005/Atom"})
-            channel = ET.SubElement(rss, "channel")
-            ET.SubElement(channel, "title").text = "Feed degli atti amministrativi"
-            ET.SubElement(channel, "link").text = sitoFeed_url
-            ET.SubElement(channel, "description").text = "Feed RSS degli atti amministrativi del comune di Palestrina"
-            ET.SubElement(channel, "atom:link", href=sitoFeed_url, rel="self", type="application/rss+xml")
+def parse_data(testo):
+    """'dd/mm/yyyy' -> date, oppure None."""
+    try:
+        return datetime.strptime(testo, "%d/%m/%Y").date()
+    except (TypeError, ValueError):
+        return None
 
-            # Inizializza variabili per la paginazione
-            for current_page in range(1, total_pages + 1):
-                print(f"Scraping pagina {current_page}")
-                # Dati per la richiesta POST
-                data = {
-                    "hidden_page_size": "10",  # Puoi adattare questa dimensione alla tua necessità
-                    "hidden_page_to": current_page
-                }
-                soup = get_page_content(base_url, data)
-                extract_data_from_page(soup, channel)
 
-            # Scrive il contenuto RSS su un file
-            tree = ET.ElementTree(rss)
-            tree.write("feed.xml", encoding="utf-8", xml_declaration=True)
+def testo_cella(row, classe):
+    cella = row.find("td", class_=classe)
+    return cella.get_text(" ", strip=True) if cella else ""
 
-            # Aggiungi una nuova riga alla fine del file
-            with open("feed.xml", "a") as f:
-                f.write("\n")
-            
-            print("Scraping completato e feed RSS creato.")
-        else:
-            print("Elemento 'li' con classe 'active' non trovato.")
-    else:
-        print("Ul con id 'master-detail-pagination-ul' non trovato.")
-else:
-    print("Div con classe 'pagination pagination-centered' non trovato.")
+
+def extract_atti(soup):
+    """Estrae gli atti da una pagina dell'albo."""
+    atti = []
+    for row in soup.find_all("tr", class_="master-detail-list-line"):
+        numero = testo_cella(row, "annonumeroregistrazione number")
+        if not numero:
+            continue
+
+        periodo = testo_cella(row, "periodo-pubblicazione date")
+        date_trovate = DATA_RE.findall(periodo)
+        dal = parse_data(date_trovate[0]) if date_trovate else None
+        al = parse_data(date_trovate[-1]) if len(date_trovate) > 1 else None
+
+        link = ""
+        anchor = row.find("a", class_="master-detail-list-link-a")
+        if anchor and anchor.get("href"):
+            p = urlparse(anchor["href"])
+            link = urlunparse((p.scheme, p.netloc, p.path, p.params, "", ""))
+
+        atti.append({
+            "numero": numero,
+            "categoria": testo_cella(row, "categoria text"),
+            "oggetto": testo_cella(row, "oggetto text"),
+            "dal": dal.isoformat() if dal else None,
+            "al": al.isoformat() if al else None,
+            "link": link,
+        })
+    return atti
+
+
+def leggi_totale_pagine(soup):
+    li_active = soup.select_one("div.pagination ul#master-detail-pagination-ul li.active span")
+    if not li_active:
+        return None
+    testo = li_active.get_text(strip=True)          # es. "1 di 6 (57 elementi)"
+    m = re.search(r"di\s*(\d+)", testo)
+    return int(m.group(1)) if m else None
+
+
+def scrivi_feed(atti, percorso="feed.xml"):
+    rss = ET.Element("rss", version="2.0", attrib={"xmlns:atom": "http://www.w3.org/2005/Atom"})
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = "Feed degli atti amministrativi"
+    ET.SubElement(channel, "link").text = SITO_FEED_URL
+    ET.SubElement(channel, "description").text = "Feed RSS degli atti amministrativi del comune di Palestrina"
+    ET.SubElement(channel, "atom:link", href=SITO_FEED_URL, rel="self", type="application/rss+xml")
+
+    for a in atti:
+        item = ET.SubElement(channel, "item")
+        ET.SubElement(item, "title").text = a["numero"]
+        ET.SubElement(item, "category").text = a["categoria"]
+        ET.SubElement(item, "description").text = a["oggetto"]
+        if a["dal"]:
+            d = datetime.fromisoformat(a["dal"])
+            ET.SubElement(item, "pubDate").text = d.strftime("%a, %d %b %Y 00:00:00 +0000")
+        ET.SubElement(item, "link").text = a["link"]
+        # guid = numero di registrazione: così i lettori non vedono le vecchie voci come nuove
+        ET.SubElement(item, "guid", isPermaLink="false").text = a["numero"]
+        ET.SubElement(item, "atom:link", href=a["link"], rel="via", type="text/html", title="Fonte Originale")
+
+    ET.ElementTree(rss).write(percorso, encoding="utf-8", xml_declaration=True)
+    with open(percorso, "a", encoding="utf-8") as f:
+        f.write("\n")
+
+
+def scrivi_json(atti, percorso="atti.json"):
+    # Se gli atti non sono cambiati non riscrive il file (evita commit inutili)
+    try:
+        with open(percorso, encoding="utf-8") as f:
+            if json.load(f).get("atti") == atti:
+                return
+    except (OSError, ValueError):
+        pass
+    dati = {
+        "aggiornato": datetime.now(timezone.utc).isoformat(timespec="minutes"),
+        "fonte": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap",
+        "atti": atti,
+    }
+    with open(percorso, "w", encoding="utf-8") as f:
+        json.dump(dati, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+def main():
+    soup = get_page_content(BASE_URL)
+    totale_pagine = leggi_totale_pagine(soup)
+    if not totale_pagine:
+        sys.exit("ERRORE: paginazione non trovata, il sito del Comune potrebbe essere cambiato.")
+    print(f"Totale pagine da scansionare: {totale_pagine}")
+
+    atti, visti = [], set()
+    for pagina in range(1, totale_pagine + 1):
+        print(f"Scraping pagina {pagina}")
+        soup = get_page_content(BASE_URL, {"hidden_page_size": "10", "hidden_page_to": pagina})
+        for a in extract_atti(soup):
+            if a["numero"] not in visti:
+                visti.add(a["numero"])
+                atti.append(a)
+        time.sleep(PAUSA_TRA_PAGINE)
+
+    if not atti:
+        sys.exit("ERRORE: nessun atto estratto, il sito del Comune potrebbe essere cambiato.")
+
+    scrivi_feed(atti)
+    scrivi_json(atti)
+    print(f"Completato: {len(atti)} atti in feed.xml e atti.json")
+
+
+if __name__ == "__main__":
+    main()

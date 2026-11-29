@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Albo Palestrina</title>
+<meta name="description" content="Gli atti dell'Albo Pretorio del Comune di Palestrina, sempre a portata di mano.">
+<meta name="theme-color" content="#14325c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Albo Pretorio Palestrina" href="feed.xml">
+<style>
+  :root{
+    --blu:#14325c; --blu2:#1f4f8f; --oro:#e0a526;
+    --bg:#f3f5f9; --card:#fff; --testo:#1b2330; --soft:#5d6878; --linea:#e3e7ee;
+    --r:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f141c; --card:#18202c; --testo:#e8edf4; --soft:#9aa6b6; --linea:#263142; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--testo);
+       -webkit-tap-highlight-color:transparent;line-height:1.4}
+  header{background:linear-gradient(160deg,var(--blu),var(--blu2));color:#fff;
+         padding:calc(18px + env(safe-area-inset-top)) 18px 64px}
+  .top{display:flex;align-items:center;gap:12px;max-width:720px;margin:0 auto}
+  .logo{width:42px;height:42px;border-radius:12px;background:#fff2;display:grid;place-items:center;flex:none}
+  h1{font-size:1.25rem;margin:0}
+  .sub{margin:2px 0 0;font-size:.85rem;opacity:.85}
+  .azioni{display:flex;gap:8px;flex-wrap:wrap;max-width:720px;margin:16px auto 0}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:9px 14px;
+       font:600 .85rem/1 inherit;cursor:pointer;text-decoration:none;color:var(--blu);background:#fff}
+  .btn.ghost{background:#ffffff1f;color:#fff}
+  .btn.tg{background:#29a9eb;color:#fff}
+  .btn[hidden]{display:none}
+  main{max-width:720px;margin:-46px auto 0;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+  .search{display:block;position:relative;background:var(--card);border-radius:var(--r);box-shadow:0 6px 20px #0002}
+  .search input{width:100%;border:0;background:transparent;color:var(--testo);font:inherit;font-size:1rem;
+                padding:15px 16px 15px 46px;border-radius:var(--r);outline:none}
+  .search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);opacity:.5}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--linea);background:var(--card);color:var(--testo);border-radius:999px;
+        padding:8px 13px;font:500 .85rem/1 inherit;cursor:pointer;display:flex;gap:6px;align-items:center}
+  .chip .n{font-size:.75rem;color:var(--soft)}
+  .chip.on{background:var(--blu);border-color:var(--blu);color:#fff}
+  .chip.on .n{color:#fffb}
+  .giorno{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);margin:18px 4px 8px}
+  .atto{display:block;background:var(--card);border-radius:var(--r);padding:14px 15px;margin-bottom:10px;
+        text-decoration:none;color:inherit;border:1px solid var(--linea);position:relative}
+  .atto:active{transform:scale(.99)}
+  .riga{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{font-size:.72rem;font-weight:700;padding:4px 8px;border-radius:7px;background:color-mix(in srgb,var(--c,#888) 15%,transparent);color:var(--c,#888)}
+  .nuovo{font-size:.68rem;font-weight:800;padding:3px 7px;border-radius:7px;background:var(--oro);color:#2b1d00}
+  .num{margin-left:auto;font-size:.75rem;color:var(--soft);font-variant-numeric:tabular-nums}
+  .ogg{margin:9px 0 8px;font-size:.96rem}
+  .meta{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--soft)}
+  .share{margin-left:auto;border:0;background:none;color:var(--soft);padding:4px;cursor:pointer;display:flex}
+  .vuoto,.err{text-align:center;color:var(--soft);padding:40px 10px}
+  footer{text-align:center;font-size:.75rem;color:var(--soft);padding:10px 20px 30px;max-width:720px;margin:0 auto}
+  footer a{color:inherit}
+  .sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:9}
+  .sheet.on{display:flex}
+  .sheet > div{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+  .sheet h2{margin:0 0 10px;font-size:1.1rem}
+  .sheet ol{padding-left:20px;margin:0 0 16px}
+  .sheet li{margin-bottom:8px}
+  .sheet .btn{background:var(--blu);color:#fff;width:100%;justify-content:center}
+  .skeleton{height:96px;border-radius:var(--r);margin-bottom:10px;background:linear-gradient(90deg,var(--card),var(--linea),var(--card));background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9 10v9M15 10v9M19 10v9M3 21h18"/></svg>
+    </div>
+    <div>
+      <h1>Albo Palestrina</h1>
+      <p class="sub">Gli atti del Comune, sempre in tasca</p>
+    </div>
+  </div>
+  <div class="azioni">
+    <button class="btn" id="installa" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      Installa l'app
+    </button>
+    <a class="btn tg" id="telegram" hidden target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.5c-.2 1-.9 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-7.9c.4-.3-.1-.5-.6-.2L6.6 13.4 2 12c-1-.3-1-1 .2-1.5L20.6 3.4c.8-.3 1.6.2 1.3.9z"/></svg>
+      Avvisami su Telegram
+    </a>
+    <a class="btn ghost" href="feed.xml">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="19" r="2.2"/><path d="M3 10.5a10.5 10.5 0 0 1 10.5 10.5h-3A7.5 7.5 0 0 0 3 13.5zM3 3.5A17.5 17.5 0 0 1 20.5 21h-3A14.5 14.5 0 0 0 3 6.5z"/></svg>
+      Feed RSS
+    </a>
+  </div>
+</header>
+
+<main>
+  <label class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Cerca: strada, scuola, concorso…" autocomplete="off" aria-label="Cerca negli atti">
+  </label>
+  <nav class="chips" id="chips" aria-label="Filtra per tipo"></nav>
+  <section id="lista" aria-live="polite">
+    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+  </section>
+</main>
+
+<footer>
+  <p id="agg"></p>
+  <p>Servizio gratuito e non ufficiale, realizzato da un cittadino.<br>
+     Fa sempre fede l'<a href="https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap" target="_blank" rel="noopener">Albo Pretorio ufficiale del Comune</a>.</p>
+  <p><a href="https://github.com/alessandromocci/Aggregatore-albo-pretorio-Palestrina" target="_blank" rel="noopener">Codice sorgente</a></p>
+</footer>
+
+<div class="sheet" id="ios" role="dialog" aria-modal="true" aria-labelledby="iosTit">
+  <div>
+    <h2 id="iosTit">Installa su iPhone</h2>
+    <ol>
+      <li>Tocca il pulsante <b>Condividi</b> di Safari (il quadrato con la freccia in su).</li>
+      <li>Scorri e scegli <b>Aggiungi alla schermata Home</b>.</li>
+      <li>Tocca <b>Aggiungi</b>: l'icona compare tra le tue app.</li>
+    </ol>
+    <button class="btn" id="iosOk">Ho capito</button>
+  </div>
+</div>
+
+<script>
+/* ===== CONFIGURAZIONE ===== */
+const TELEGRAM_URL = "";   // es. "https://t.me/AlboPalestrina" — vuoto = pulsante nascosto
+const GIORNI_NUOVO = 3;    // un atto è "Nuovo" se pubblicato negli ultimi N giorni
+/* ========================== */
+
+const GRUPPI = [
+  {id:"ordinanze", nome:"Ordinanze",       c:"#d9480f", m:/ORDINANZ/},
+  {id:"avvisi",    nome:"Avvisi e bandi",  c:"#2b8a3e", m:/AVVISO|BANDO|BANDI|CONCORS|GARA|SELEZION/},
+  {id:"delibere",  nome:"Delibere",        c:"#7048e8", m:/DELIBER/},
+  {id:"determine", nome:"Determine",       c:"#1c7ed6", m:/DETERMIN/},
+  {id:"autoriz",   nome:"Autorizzazioni",  c:"#0c8599", m:/AUTORIZZ/},
+  {id:"altro",     nome:"Altro",           c:"#868e96", m:/.*/},
+];
+const gruppoDi = cat => GRUPPI.find(g => g.m.test((cat||"").toUpperCase()));
+
+const $ = s => document.querySelector(s);
+let atti = [], filtro = "tutti", ricerca = "";
+
+const esc = s => (s||"").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+// Testo tutto maiuscolo -> più leggibile, mantenendo sigle e numeri
+const leggibile = s => {
+  const t = (s||"").trim();
+  if (t !== t.toUpperCase()) return t;
+  const NOMI = ["palestrina","lazio","roma","italia","carchitti","valvarino"];
+  let low = t.toLowerCase().replace(/\S+/g, w => /[a-z]\.[a-z]/.test(w) ? w.toUpperCase() : w);
+  NOMI.forEach(n => low = low.replace(new RegExp("\\b" + n + "\\b", "g"), n.replace(/\b[a-z]/g, c => c.toUpperCase())));
+  return low.replace(/(^|[;!?]\s+)([a-zà-ù])/g, (m,a,b) => a + b.toUpperCase());
+};
+const oggi = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const data = iso => iso ? new Date(iso + "T00:00:00") : null;
+const fmt = (d, opz) => d.toLocaleDateString("it-IT", opz);
+
+function etichettaGiorno(d){
+  const diff = Math.round((oggi() - d) / 864e5);
+  if (diff === 0) return "Oggi";
+  if (diff === 1) return "Ieri";
+  return fmt(d, {weekday:"long", day:"numeric", month:"long"});
+}
+
+function renderChips(){
+  const conta = {tutti: atti.length};
+  atti.forEach(a => conta[a.g.id] = (conta[a.g.id]||0) + 1);
+  const voci = [{id:"tutti", nome:"Tutti"}, ...GRUPPI.filter(g => conta[g.id])];
+  $("#chips").innerHTML = voci.map(v =>
+    `<button class="chip ${v.id===filtro?"on":""}" data-id="${v.id}">${v.nome}<span class="n">${conta[v.id]}</span></button>`
+  ).join("");
+}
+
+function render(){
+  const q = ricerca.trim().toLowerCase();
+  const vis = atti.filter(a =>
+    (filtro === "tutti" || a.g.id === filtro) &&
+    (!q || (a.oggetto + " " + a.categoria + " " + a.numero).toLowerCase().includes(q))
+  );
+  if (!vis.length){
+    $("#lista").innerHTML = `<p class="vuoto">Nessun atto trovato${q ? ` per “${esc(ricerca)}”` : ""}.</p>`;
+    return;
+  }
+  let html = "", ultimo = "";
+  const limiteNuovo = oggi().getTime() - GIORNI_NUOVO * 864e5;
+  for (const a of vis){
+    const d = data(a.dal);
+    const g = d ? etichettaGiorno(d) : "Senza data";
+    if (g !== ultimo){ html += `<h2 class="giorno">${g}</h2>`; ultimo = g; }
+    const al = data(a.al);
+    html += `
+      <a class="atto" href="${esc(a.link)}" target="_blank" rel="noopener">
+        <div class="riga">
+          <span class="tag" style="--c:${a.g.c}">${a.g.nome}</span>
+          ${d && d.getTime() >= limiteNuovo ? '<span class="nuovo">NUOVO</span>' : ""}
+          <span class="num">n. ${esc(a.numero)}</span>
+        </div>
+        <p class="ogg">${esc(leggibile(a.oggetto))}</p>
+        <div class="meta">
+          <span>${d ? "Pubblicato il " + fmt(d,{day:"numeric",month:"short"}) : ""}${al ? " · in albo fino al " + fmt(al,{day:"numeric",month:"short"}) : ""}</span>
+          <button class="share" data-n="${esc(a.numero)}" aria-label="Condividi">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+          </button>
+        </div>
+      </a>`;
+  }
+  $("#lista").innerHTML = html;
+}
+
+async function carica(){
+  try{
+    const r = await fetch("atti.json", {cache:"no-cache"});
+    if (!r.ok) throw new Error(r.status);
+    const dati = await r.json();
+    atti = (dati.atti||[])
+      .map(a => ({...a, g: gruppoDi(a.categoria)}))
+      .sort((x,y) => (y.dal||"").localeCompare(x.dal||"") || y.numero.localeCompare(x.numero, "it", {numeric:true}));
+    if (dati.aggiornato){
+      const d = new Date(dati.aggiornato);
+      $("#agg").textContent = "Ultimo aggiornamento: " + d.toLocaleString("it-IT", {day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+    }
+    renderChips(); render();
+  }catch(e){
+    $("#lista").innerHTML = `<p class="err">Non riesco a caricare gli atti. Controlla la connessione e riprova.</p>`;
+  }
+}
+
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  filtro = b.dataset.id; renderChips(); render();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+$("#q").addEventListener("input", e => { ricerca = e.target.value; render(); });
+$("#lista").addEventListener("click", async e => {
+  const b = e.target.closest(".share"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const a = atti.find(x => x.numero === b.dataset.n); if (!a) return;
+  const testo = `Albo Pretorio Palestrina – ${a.g.nome} n. ${a.numero}\n${leggibile(a.oggetto)}`;
+  try{
+    if (navigator.share) await navigator.share({title:"Albo Palestrina", text:testo, url:a.link});
+    else { await navigator.clipboard.writeText(testo + "\n" + a.link); b.style.color = "#2b8a3e"; }
+  }catch(_){}
+});
+
+/* Telegram */
+if (TELEGRAM_URL){ const t = $("#telegram"); t.href = TELEGRAM_URL; t.hidden = false; }
+
+/* Installazione app */
+let promptInstall = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstall = e; $("#installa").hidden = false; });
+if (isIOS && !standalone) $("#installa").hidden = false;
+$("#installa").addEventListener("click", async () => {
+  if (promptInstall){ promptInstall.prompt(); await promptInstall.userChoice; promptInstall = null; $("#installa").hidden = true; }
+  else if (isIOS) $("#ios").classList.add("on");
+});
+$("#iosOk").addEventListener("click", () => $("#ios").classList.remove("on"));
+window.addEventListener("appinstalled", () => $("#installa").hidden = true);
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+carica();
+</script>
+</body>
+</html>
