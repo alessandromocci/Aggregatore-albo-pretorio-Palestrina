@@ -37,6 +37,7 @@ jobs:
           python alboPretorioFeed_v2.py
 
       - name: Notify Telegram
+        id: telegram
         continue-on-error: true   # se Telegram ha problemi, il feed viene comunque aggiornato
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -62,3 +63,19 @@ jobs:
           if [ -f telegram_inviati.json ]; then git add telegram_inviati.json; fi
           git commit -m "Aggiornamento atti"
           git push
+
+      - name: Avvisa l'amministratore in caso di errore
+        if: failure() || steps.telegram.outcome == 'failure'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TELEGRAM_ADMIN_CHAT_ID" ]; then
+            echo "TELEGRAM_ADMIN_CHAT_ID non configurato: nessun avviso inviato."
+            exit 0
+          fi
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_ADMIN_CHAT_ID}" \
+            --data-urlencode "text=⚠️ Albo Palestrina: l'aggiornamento non è andato a buon fine. Dettagli: ${RUN_URL}" \
+            > /dev/null
