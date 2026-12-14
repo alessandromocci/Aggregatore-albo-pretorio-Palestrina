@@ -1,7 +1,23 @@
 {
- "aggiornato": "2026-12-13T15:10+00:00",
+ "aggiornato": "2026-12-14T11:05+00:00",
  "fonte": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap",
  "atti": [
+  {
+   "numero": "2026/2425",
+   "categoria": "AUTORIZZAZIONE",
+   "oggetto": "AUTORIZZAZIONE ALLO SCARICO SU SUOLO FASC 137 DEL 2026",
+   "dal": "2026-12-14",
+   "al": "2026-12-29",
+   "link": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap/-/papca/display/5867309"
+  },
+  {
+   "numero": "2026/2424",
+   "categoria": "AVVISO / AVVISO DEPOSITO",
+   "oggetto": "AVVISO DI DEPOSITO DI ATTI NELLA CASA DEL COMUNE",
+   "dal": "2026-12-14",
+   "al": "2026-12-15",
+   "link": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap/-/papca/display/5866506"
+  },
   {
    "numero": "2026/2423",
    "categoria": "ATTI AMMINISTRATIVI / DETERMINE",
@@ -625,22 +641,6 @@
    "dal": "2026-12-05",
    "al": "2026-12-20",
    "link": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap/-/papca/display/5848508"
-  },
-  {
-   "numero": "2026/2345",
-   "categoria": "ATTI AMMINISTRATIVI / DETERMINE",
-   "oggetto": "GETTONI DI PRESENZA MEMBRI ESTERNI DELLA COMMISSIONE PER L'ASSEGNAZIONE DEGLI ALLOGGI DI EDILIZIA RESIDENZIALE PUBBLICA DOMANDE RELATIVE AL I SEMESTRE 2026. IMPEGNO DI SPESA.",
-   "dal": "2026-12-05",
-   "al": "2026-12-20",
-   "link": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap/-/papca/display/5848506"
-  },
-  {
-   "numero": "2026/2344",
-   "categoria": "ATTI AMMINISTRATIVI / DETERMINE",
-   "oggetto": "SVINCOLO SOMMA DEL SERVIZIO DI ACCOGLIENZA E MANTENIMENTO DEI CANI RANDAGI NEL TERRITORIO COMUNALE.",
-   "dal": "2026-12-05",
-   "al": "2026-12-20",
-   "link": "https://palestrina.trasparenza-valutazione-merito.it/web/trasparenza/papca-ap/-/papca/display/5848504"
   }
  ]
 }
